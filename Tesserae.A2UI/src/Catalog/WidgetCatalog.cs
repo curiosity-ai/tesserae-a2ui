@@ -82,8 +82,18 @@ namespace Tesserae.A2UI
             new[] { "--a2ui-series-8",  "--tss-chart-series-8",                 "#ff9da7" },
         };
 
-        /// <summary>A catalog holding the HtmlWidget component, ready for <see cref="A2UIHost.RegisterCatalog"/>.</summary>
-        public static Catalog Create() => new Catalog(Id).Component("HtmlWidget", cx => new HtmlWidget(cx).Component);
+        /// <summary>
+        /// A catalog holding the HtmlWidget component, ready for <see cref="A2UIHost.RegisterCatalog"/>. It carries the basic catalog's functions too:
+        /// a widget's <c>actions</c> are evaluated against its own catalog, and an event's <c>userMessage</c> is usually a <c>formatString</c>.
+        /// </summary>
+        public static Catalog Create()
+        {
+            var catalog = new Catalog(Id).Component("HtmlWidget", cx => new HtmlWidget(cx).Component);
+
+            foreach (var name in BasicCatalog.Instance.FunctionNames) catalog.Function(BasicCatalog.Instance.GetFunction(name));
+
+            return catalog;
+        }
 
         /// <summary>Registers the extension on a host (or its private copy of the catalogs).</summary>
         public static A2UIHost AddTo(A2UIHost host) => host.RegisterCatalog(Create());

@@ -632,7 +632,7 @@ only against a short value. Each is an entry in the **Errors** tab, and the surf
             var bars = Widget("bars", BarsHtml, "Sales per region", 190);
             bars.Set("data", Path("/regions"));
             bars.Set("value", Path("/picked"));
-            bars.Set("actions", JsonValue.Parse(J(@"{'pick':{'event':{'name':'region_picked','userMessage':'Show me ${/picked/label}','context':{'value':{'@path':'/picked/value'}}}}}")));
+            bars.Set("actions", JsonValue.Parse(J(@"{'pick':{'event':{'name':'region_picked','userMessage':{'@call':'formatString','args':{'value':'Show me ${/picked/label}'}},'context':{'value':{'@path':'/picked/value'}}}}}")));
 
             var probe = Widget("probe", ProbeHtml, "Safety probe", 150);
             probe.Set("actions", JsonValue.Parse(J(@"{'probe':{'event':{'name':'probe'}}}")));
@@ -669,7 +669,7 @@ WidgetCatalog.AddTo(host);
 { ""id"": ""bars"", ""component"": ""HtmlWidget"", ""@catalogId"": ""https://curiosity.ai/a2ui/catalogs/widgets/1.0"",
   ""html"": ""<div id=bars></div><script>a2ui.onData(rows => draw(rows))</script>"",
   ""data"": { ""@path"": ""/regions"" }, ""value"": { ""@path"": ""/picked"" },
-  ""actions"": { ""pick"": { ""event"": { ""name"": ""region_picked"", ""userMessage"": ""Show me ${/picked/label}"" } } },
+  ""actions"": { ""pick"": { ""event"": { ""name"": ""region_picked"", ""userMessage"": { ""@call"": ""formatString"", ""args"": { ""value"": ""Show me ${/picked/label}"" } } } } },
   ""height"": 190, ""title"": ""Sales per region"" }
 ```
 

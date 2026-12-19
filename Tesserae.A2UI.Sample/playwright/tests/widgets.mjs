@@ -16,6 +16,8 @@ export async function run({ browser, base, suite, L }) {
       await card.click().catch(() => {});
       const text = (await page.locator('.a2ui-outbound').filter({ hasText: 'region_picked' }).first().innerText()).replace(/\s+/g, ' ');
       L.assert(text.includes('"widget"') && text.includes('3120'), 'action: ' + text);
+      await tab(page, 'Errors').click();
+      L.assert(!(await L.inspectorText(page)).includes('not implemented'), 'the action\'s formatString did not evaluate: ' + await L.inspectorText(page));
     } finally { await page.__ctx.close(); }
   });
 

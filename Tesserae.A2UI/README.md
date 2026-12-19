@@ -94,7 +94,7 @@ it, and the page keeps working. A `regex` pattern is checked before it runs: one
 { "id": "bars", "component": "HtmlWidget", "@catalogId": "https://curiosity.ai/a2ui/catalogs/widgets/1.0",
   "html": "<div id=bars></div><script>a2ui.onData(rows => draw(rows))</script>",
   "data": { "@path": "/regions" }, "value": { "@path": "/picked" },
-  "actions": { "pick": { "event": { "name": "region_picked", "userMessage": "Show me ${/picked/label}" } } },
+  "actions": { "pick": { "event": { "name": "region_picked", "userMessage": { "@call": "formatString", "args": { "value": "Show me ${/picked/label}" } } } } },
   "height": 190, "maxHeight": 640, "title": "Sales per region" }
 ```
 
