@@ -16,7 +16,7 @@ Tesserae.A2UI/                      the package
   src/Protocol/                     A2UIMessage (agent -> renderer, parsed), A2UIAction / A2UIError (renderer -> agent)
   src/Model/                        DataModel (JSON Pointer, subscriptions), Surface (components + data), EvalContext (scope + dependencies)
   src/Functions/                    Expressions (evaluator, ${...} parser), BasicFunctions, RegexDialect, Coerce
-  src/Catalog/                      Catalog, BasicCatalog, BasicComponents.*.cs (the 18 components), FlintChartCatalog (FlintChart), TesseraeCatalog (Table, Grid, Metric, Banner, Badge, PropertyGrid, Accordion; CodeDiff, JsonViewer, Mermaid, Toggle, Rating, TagsInput, DateRange in TesseraeComponents.More.cs), IconMap, MediaUrl
+  src/Catalog/                      Catalog, BasicCatalog, BasicComponents.*.cs (the 18 components), FlintChartCatalog (FlintChart), WidgetCatalog (HtmlWidget: agent HTML in two sandboxed frames), TesseraeCatalog (Table, Grid, Metric, Banner, Badge, PropertyGrid, Accordion; CodeDiff, JsonViewer, Mermaid, Toggle, Rating, TagsInput, DateRange in TesseraeComponents.More.cs), IconMap, MediaUrl
   src/Rendering/                    ComponentContext (what a factory gets), ComponentSlot (id in a scope), Disposer / LiveBinding
   src/Components/                   A2UIHost (the public entry), SurfaceView
   src/Interop/Js.cs                 the only direct JavaScript: Intl number/plural/date services, window.open, URL resolution
@@ -71,6 +71,11 @@ loads the entry itself first, `await Transpose.Require.RequireAsync(Transpose.Re
   (`DataModel.Refused`), plus JSON and expression nesting. Reaching one leaves the part over the limit out and reports it once; nothing throws. The defaults are far
   above real use on purpose: lower one only for a reason. `RegexDialect` decides from a pattern's text whether it may run at all and how long a value it may be tried on,
   because a backtracking match cannot be stopped once it has started.
+- **`HtmlWidget` is the one component that runs agent-written code, and its safety is the frames, not the code it is given.** The agent's document is a
+  `srcdoc` frame (`sandbox="allow-scripts"`, no network policy) inside a relay frame (a Tesserae `Sandbox`, `frame-src 'none'`), so a navigation of the
+  agent's frame is refused by its embedder's policy. Keep both frames: one frame alone can send itself, with whatever it read in the URL, to any address.
+  Actions need `navigator.userActivation.isActive` on the host page. Under Playwright that is always true (its evaluations run as a user gesture), so a test
+  of "no action without a click" keeps its hands off the page while the widget tries (`tests/widgets.mjs`).
 - **Everything the renderer cannot do is a protocol error, not an exception**: `A2UIHost.Report` dedupes, raises `OnError` and sends the envelope to the agent.
 
 ## Tesserae is a library and its consumers are invisible
@@ -95,7 +100,7 @@ The theme is chosen with `?theme=<id>&dark=1` or the Theme nav (`localStorage["t
 `Tesserae.A2UI.Sample/playwright/` (committed): plain node + Playwright, `npm test`; it serves the built sample itself. Screenshots go to `$SCREENS_DIR`
 (gitignored), named after the page, theme and mode. Suites: `examples` (all 43 render with no console error and no renderer problem), `interaction` (binding,
 actions, checks, templates, tabs, modal, streaming, playground, safety (content sources and limits), errors, custom catalog, function calls both ways), `themes` (the Showcase page in 15 themes, light and
-dark; `THEMES=stratus,washi` limits it). `node run.mjs --only a,b`; `FULL_ERR=1` prints a failure whole. Wait out the sections' fade-in before reading or capturing
+dark; `THEMES=stratus,washi` limits it), `widgets` (HtmlWidget: a click reaches the surface, the safety probe reaches nothing, the theme reaches the frame). `node run.mjs --only a,b`; `FULL_ERR=1` prints a failure whole. Wait out the sections' fade-in before reading or capturing
 (`L.open` does). Pivot tabs are `role=tab`. A remote image the sandbox cannot reach logs `Failed to load resource`: the tests ignore exactly that.
 
 ## Conventions inherited from Tesserae

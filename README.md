@@ -102,6 +102,22 @@ FlintChartCatalog.AddTo(host);
 
 `data` is a bindable list of row objects; `chartType`, `encodings`, `semanticTypes` and `properties` are Flint's vocabulary, `spec` takes a whole Flint spec, and `selected` (a path) plus `action` report a click.
 
+### Agent-written HTML: the widget extension
+
+`WidgetCatalog` (`https://curiosity.ai/a2ui/catalogs/widgets/1.0`) adds `HtmlWidget`, for what no catalog component draws: HTML, CSS and script the agent wrote, run so it reaches nothing but what the surface hands it. A host opts in with `WidgetCatalog.AddTo(host)`; nothing else in the package draws agent-written markup.
+
+```json
+{ "id": "bars", "component": "HtmlWidget", "@catalogId": "https://curiosity.ai/a2ui/catalogs/widgets/1.0",
+  "html": "<div id=bars></div><script>a2ui.onData(rows => draw(rows))</script>",
+  "data": { "@path": "/regions" }, "value": { "@path": "/picked" },
+  "actions": { "pick": { "event": { "name": "region_picked", "userMessage": { "@call": "formatString", "args": { "value": "Show me ${/picked/label}" } } } } },
+  "height": 190, "maxHeight": 640, "title": "Sales per region" }
+```
+
+- Inside, `window.a2ui` is the whole API: `data` / `onData(f)` (the value at `data`), `value` / `setValue(v)` (two-way, like an input), `action(key, payload)` (runs `actions[key]`; the payload reaches an event as `context.widget`), `theme` / `onTheme(f)`. The theme is also handed in as `--a2ui-bg`, `--a2ui-fg`, `--a2ui-muted`, `--a2ui-border`, `--a2ui-accent`, `--a2ui-on-accent`, `--a2ui-radius`, `--a2ui-font`, `--a2ui-mono`, `--a2ui-series-1..8`, and plain HTML (buttons, inputs, tables) is already styled with them.
+- It runs two frames deep, both opaque origins (no cookies, storage or page). The agent's document has no network at all (`default-src 'none'`, inline script and style, `data:`/`blob:` images). The outer frame is a relay holding only the package's own script, with `frame-src 'none'`: that is what refuses the agent's frame navigating itself to another address, which no policy of the frame's own governs. A refused navigation is reported as `WIDGET_BLOCKED`.
+- An action runs only when the browser says the page was just used (`navigator.userActivation.isActive`, checked by the host, not the widget), only for a key the definition declares, at most every 750 ms. Everything the widget sends is JSON, capped at 64 KB, with every `@` key removed so it can never become a binding or a function call.
+
 ### A custom catalog
 
 ```csharp
